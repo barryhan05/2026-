@@ -1,22 +1,1214 @@
 <!DOCTYPE html>
 <html lang="zh-CN">
 <head>
-  <meta charset="UTF-8">
-  <meta name="viewport" content="width=device-width, initial-scale=1.0">
-  <title>我的单页面</title>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>2026 年终审计报告 // 赛博尝新与资产蒸发实录</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=JetBrains+Mono:ital,wght@0,300;0,400;0,600;1,400&family=Noto+Sans+SC:wght@300;400;500;700&family=Noto+Serif+SC:wght@500;700;900&family=Space+Grotesk:wght@400;600;700&display=swap" rel="stylesheet">
   <style>
+    :root {
+      --bg-void: #060608;
+      --bg-surface: #0d0e12;
+      --bg-card: rgba(18, 19, 25, 0.72);
+      --border-subtle: rgba(255, 255, 255, 0.08);
+      --border-hover: rgba(255, 255, 255, 0.22);
+      --text-primary: #f2f2f4;
+      --text-secondary: #9296a3;
+      --text-muted: #555966;
+      --accent-crimson: #ff2e4c;
+      --accent-crimson-dim: rgba(255, 46, 76, 0.14);
+      --accent-gold: #d9b25f;
+      --accent-gold-dim: rgba(217, 178, 95, 0.14);
+      --accent-emerald: #10b981;
+      --accent-emerald-dim: rgba(16, 185, 129, 0.14);
+      --accent-cyan: #38bdf8;
+      --font-serif: 'Noto Serif SC', Georgia, serif;
+      --font-sans: 'Noto Sans SC', -apple-system, BlinkMacSystemFont, sans-serif;
+      --font-mono: 'JetBrains Mono', monospace;
+      --font-display: 'Space Grotesk', 'Noto Sans SC', sans-serif;
+      --ease-out-expo: cubic-bezier(0.16, 1, 0.3, 1);
+    }
+
+    * {
+      margin: 0;
+      padding: 0;
+      box-sizing: border-box;
+    }
+
+    html {
+      scroll-behavior: smooth;
+      background-color: var(--bg-void);
+      color: var(--text-primary);
+      font-family: var(--font-sans);
+      -webkit-font-smoothing: antialiased;
+      overflow-x: hidden;
+    }
+
     body {
-      font-family: system-ui, sans-serif;
-      max-width: 800px;
-      margin: 50px auto;
-      padding: 20px;
-      line-height: 1.6;
+      position: relative;
+      line-height: 1.7;
+      overflow-x: hidden;
+    }
+
+    /* 胶片噪点叠加层，提升高级质感 */
+    .noise-overlay {
+      position: fixed;
+      inset: 0;
+      z-index: 9998;
+      pointer-events: none;
+      opacity: 0.04;
+      background-image: url("data:image/svg+xml,%3Csvg viewBox='0 0 200 200' xmlns='http://www.w3.org/2000/svg'%3E%3Cfilter id='noiseFilter'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.85' numOctaves='3' stitchTiles='stitch'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23noiseFilter)'/%3E%3C/svg%3E");
+    }
+
+    /* 顶部阅读进度条 */
+    .scroll-progress {
+      position: fixed;
+      top: 0;
+      left: 0;
+      height: 2px;
+      width: 0%;
+      background: linear-gradient(90deg, var(--accent-gold), var(--accent-crimson));
+      z-index: 9999;
+      transition: width 0.1s linear;
+    }
+
+    /* 自定义鼠标光环 (仅桌面端) */
+    .cursor-glow {
+      position: fixed;
+      width: 28px;
+      height: 28px;
+      border: 1px solid rgba(217, 178, 95, 0.45);
+      border-radius: 50%;
+      pointer-events: none;
+      transform: translate(-50%, -50%);
+      transition: width 0.25s var(--ease-out-expo), height 0.25s var(--ease-out-expo), border-color 0.25s, background 0.25s;
+      z-index: 9997;
+      mix-blend-mode: difference;
+      display: none;
+    }
+    @media (pointer: fine) {
+      .cursor-glow { display: block; }
+    }
+    .cursor-glow.active {
+      width: 52px;
+      height: 52px;
+      border-color: var(--accent-crimson);
+      background: rgba(255, 46, 76, 0.08);
+    }
+
+    /* 背景动态画布 */
+    #bg-canvas {
+      position: fixed;
+      inset: 0;
+      z-index: 0;
+      pointer-events: none;
+      opacity: 0.65;
+    }
+
+    /* 顶部极简导航栏 */
+    nav {
+      position: fixed;
+      top: 0;
+      left: 0;
+      right: 0;
+      z-index: 100;
+      padding: 1.25rem 5vw;
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      backdrop-filter: blur(14px);
+      -webkit-backdrop-filter: blur(14px);
+      background: rgba(6, 6, 8, 0.6);
+      border-bottom: 1px solid var(--border-subtle);
+    }
+    .nav-brand {
+      font-family: var(--font-mono);
+      font-size: 0.85rem;
+      letter-spacing: 0.12em;
+      color: var(--text-primary);
+      display: flex;
+      align-items: center;
+      gap: 0.6rem;
+    }
+    .status-dot {
+      width: 7px;
+      height: 7px;
+      border-radius: 50%;
+      background: var(--accent-crimson);
+      box-shadow: 0 0 10px var(--accent-crimson);
+      animation: pulse 2s infinite;
+    }
+    .nav-links {
+      display: flex;
+      gap: 1.8rem;
+      font-family: var(--font-mono);
+      font-size: 0.78rem;
+    }
+    .nav-links a {
+      color: var(--text-secondary);
+      text-decoration: none;
+      transition: color 0.25s;
+    }
+    .nav-links a:hover {
+      color: var(--accent-gold);
+    }
+    @media (max-width: 768px) {
+      .nav-links { display: none; }
+    }
+
+    /* 容器与排版 */
+    main {
+      position: relative;
+      z-index: 2;
+      max-width: 1180px;
+      margin: 0 auto;
+      padding: 0 6vw;
+    }
+
+    section {
+      padding: 6.5rem 0;
+      border-bottom: 1px solid var(--border-subtle);
+    }
+    section:last-of-type {
+      border-bottom: none;
+    }
+
+    .section-header {
+      margin-bottom: 3.5rem;
+    }
+    .section-tag {
+      font-family: var(--font-mono);
+      font-size: 0.75rem;
+      letter-spacing: 0.2em;
+      text-transform: uppercase;
+      color: var(--accent-gold);
+      margin-bottom: 0.8rem;
+      display: inline-block;
+    }
+    .section-title {
+      font-family: var(--font-serif);
+      font-size: clamp(1.9rem, 3.6vw, 2.8rem);
+      font-weight: 700;
+      letter-spacing: -0.02em;
+      line-height: 1.25;
+    }
+    .section-desc {
+      margin-top: 0.9rem;
+      color: var(--text-secondary);
+      max-width: 620px;
+      font-size: 0.98rem;
+    }
+
+    /* 滚动渐现动效 */
+    .reveal {
+      opacity: 0;
+      transform: translateY(32px);
+      transition: opacity 0.85s var(--ease-out-expo), transform 0.85s var(--ease-out-expo);
+    }
+    .reveal.visible {
+      opacity: 1;
+      transform: translateY(0);
+    }
+
+    /* HERO 首屏 */
+    .hero {
+      min-height: 100vh;
+      display: flex;
+      flex-direction: column;
+      justify-content: center;
+      padding-top: 6rem;
+      border-bottom: 1px solid var(--border-subtle);
+      position: relative;
+    }
+    .hero-meta {
+      font-family: var(--font-mono);
+      font-size: 0.82rem;
+      color: var(--text-secondary);
+      margin-bottom: 1.8rem;
+      display: flex;
+      flex-wrap: wrap;
+      gap: 1.2rem;
+      align-items: center;
+    }
+    .badge {
+      padding: 0.25rem 0.7rem;
+      border-radius: 999px;
+      font-size: 0.72rem;
+      font-family: var(--font-mono);
+      border: 1px solid var(--border-subtle);
+      background: rgba(255,255,255,0.03);
+    }
+    .badge-crimson {
+      color: var(--accent-crimson);
+      border-color: rgba(255, 46, 76, 0.35);
+      background: var(--accent-crimson-dim);
+    }
+    .badge-gold {
+      color: var(--accent-gold);
+      border-color: rgba(217, 178, 95, 0.35);
+      background: var(--accent-gold-dim);
+    }
+    .badge-emerald {
+      color: var(--accent-emerald);
+      border-color: rgba(16, 185, 129, 0.35);
+      background: var(--accent-emerald-dim);
+    }
+
+    .hero-title {
+      font-family: var(--font-serif);
+      font-size: clamp(3rem, 7.5vw, 6.2rem);
+      font-weight: 900;
+      line-height: 1.08;
+      letter-spacing: -0.03em;
+      margin-bottom: 1.8rem;
+      background: linear-gradient(135deg, #ffffff 0%, #c8ccd6 55%, #717684 100%);
+      -webkit-background-clip: text;
+      -webkit-text-fill-color: transparent;
+    }
+    .hero-title span.year {
+      font-family: var(--font-display);
+      -webkit-text-fill-color: var(--accent-gold);
+      font-style: italic;
+      padding-right: 0.2em;
+    }
+
+    .hero-subtitle {
+      font-size: clamp(1.05rem, 1.8vw, 1.35rem);
+      color: var(--text-secondary);
+      max-width: 720px;
+      font-weight: 300;
+      line-height: 1.8;
+    }
+    .hero-subtitle strong {
+      color: var(--text-primary);
+      font-weight: 500;
+    }
+
+    .scroll-cue {
+      position: absolute;
+      bottom: 2.5rem;
+      left: 0;
+      display: flex;
+      align-items: center;
+      gap: 0.8rem;
+      font-family: var(--font-mono);
+      font-size: 0.75rem;
+      color: var(--text-muted);
+      letter-spacing: 0.15em;
+    }
+    .scroll-line {
+      width: 48px;
+      height: 1px;
+      background: var(--text-muted);
+      position: relative;
+      overflow: hidden;
+    }
+    .scroll-line::after {
+      content: '';
+      position: absolute;
+      top: 0;
+      left: -100%;
+      width: 100%;
+      height: 100%;
+      background: var(--accent-gold);
+      animation: slideLine 2.2s infinite;
+    }
+
+    /* 仪表盘 Bento Grid */
+    .metrics-grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(230px, 1fr));
+      gap: 1.25rem;
+    }
+    .metric-card {
+      background: var(--bg-card);
+      border: 1px solid var(--border-subtle);
+      border-radius: 14px;
+      padding: 1.8rem;
+      backdrop-filter: blur(12px);
+      transition: transform 0.35s var(--ease-out-expo), border-color 0.35s, box-shadow 0.35s;
+      position: relative;
+      overflow: hidden;
+    }
+    .metric-card:hover {
+      transform: translateY(-4px);
+      border-color: var(--border-hover);
+      box-shadow: 0 18px 40px -15px rgba(0,0,0,0.7);
+    }
+    .metric-card::before {
+      content: '';
+      position: absolute;
+      top: 0;
+      left: 0;
+      width: 100%;
+      height: 2px;
+      background: linear-gradient(90deg, transparent, var(--card-accent, var(--border-hover)), transparent);
+      opacity: 0;
+      transition: opacity 0.35s;
+    }
+    .metric-card:hover::before {
+      opacity: 1;
+    }
+    .metric-label {
+      font-family: var(--font-mono);
+      font-size: 0.75rem;
+      color: var(--text-secondary);
+      text-transform: uppercase;
+      letter-spacing: 0.08em;
+      margin-bottom: 0.8rem;
+    }
+    .metric-value {
+      font-family: var(--font-display);
+      font-size: 2.5rem;
+      font-weight: 700;
+      line-height: 1.1;
+      margin-bottom: 0.5rem;
+    }
+    .metric-note {
+      font-size: 0.85rem;
+      color: var(--text-muted);
+    }
+
+    /* 第一幕：账号坟场与逆向传说 */
+    .split-cards {
+      display: grid;
+      grid-template-columns: repeat(12, 1fr);
+      gap: 1.5rem;
+    }
+    .card-glass {
+      background: var(--bg-card);
+      border: 1px solid var(--border-subtle);
+      border-radius: 16px;
+      padding: 2.2rem;
+      backdrop-filter: blur(16px);
+      position: relative;
+      transition: border-color 0.35s, transform 0.35s var(--ease-out-expo);
+    }
+    .card-glass:hover {
+      border-color: var(--border-hover);
+    }
+    .col-6 { grid-column: span 6; }
+    .col-12 { grid-column: span 12; }
+    @media (max-width: 860px) {
+      .col-6 { grid-column: span 12; }
+    }
+
+    .case-index {
+      font-family: var(--font-mono);
+      font-size: 0.78rem;
+      color: var(--text-muted);
+      margin-bottom: 1rem;
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+    }
+    .card-title {
+      font-family: var(--font-serif);
+      font-size: 1.45rem;
+      margin-bottom: 1rem;
+      color: var(--text-primary);
+    }
+    .card-body {
+      color: var(--text-secondary);
+      font-size: 0.96rem;
+    }
+    .card-body p + p {
+      margin-top: 0.8rem;
+    }
+
+    .tombstone-row {
+      display: flex;
+      gap: 0.55rem;
+      margin-top: 1.5rem;
+      flex-wrap: wrap;
+    }
+    .tomb-chip {
+      font-family: var(--font-mono);
+      font-size: 0.72rem;
+      padding: 0.35rem 0.65rem;
+      border-radius: 6px;
+      background: rgba(255, 46, 76, 0.08);
+      border: 1px dashed rgba(255, 46, 76, 0.35);
+      color: #ff7b8d;
+      text-decoration: line-through;
+    }
+
+    .code-snippet {
+      margin-top: 1.4rem;
+      padding: 1rem 1.2rem;
+      background: #08090c;
+      border: 1px solid rgba(16, 185, 129, 0.25);
+      border-radius: 10px;
+      font-family: var(--font-mono);
+      font-size: 0.82rem;
+      color: var(--accent-emerald);
+      overflow-x: auto;
+    }
+
+    /* 第二幕：资本市场与 $1000 幽默 */
+    .finance-grid {
+      display: grid;
+      grid-template-columns: 1.35fr 1fr;
+      gap: 1.8rem;
+      align-items: stretch;
+    }
+    @media (max-width: 900px) {
+      .finance-grid { grid-template-columns: 1fr; }
+    }
+    .chart-box {
+      background: var(--bg-card);
+      border: 1px solid var(--border-subtle);
+      border-radius: 16px;
+      padding: 2.2rem;
+      display: flex;
+      flex-direction: column;
+      justify-content: space-between;
+    }
+    .chart-svg {
+      width: 100%;
+      height: 200px;
+      margin: 1.5rem 0 0.8rem;
+      overflow: visible;
+    }
+    .chart-path {
+      fill: none;
+      stroke-width: 2.8;
+      stroke-linecap: round;
+      stroke-dasharray: 1000;
+      stroke-dashoffset: 1000;
+      transition: stroke-dashoffset 2s var(--ease-out-expo);
+    }
+    .chart-box.visible .chart-path {
+      stroke-dashoffset: 0;
+    }
+
+    .chat-card {
+      background: linear-gradient(160deg, rgba(22, 23, 30, 0.9), rgba(10, 11, 14, 0.95));
+      border: 1px solid var(--border-subtle);
+      border-radius: 16px;
+      padding: 2.2rem;
+      display: flex;
+      flex-direction: column;
+      justify-content: space-between;
+    }
+    .chat-bubble-wrap {
+      display: flex;
+      flex-direction: column;
+      gap: 1rem;
+      margin: 1.5rem 0;
+    }
+    .bubble {
+      max-width: 86%;
+      padding: 0.8rem 1.1rem;
+      border-radius: 12px;
+      font-size: 0.92rem;
+      line-height: 1.5;
+    }
+    .bubble-me {
+      align-self: flex-end;
+      background: rgba(217, 178, 95, 0.14);
+      border: 1px solid rgba(217, 178, 95, 0.3);
+      color: var(--text-primary);
+      border-bottom-right-radius: 2px;
+    }
+    .bubble-friend {
+      align-self: flex-start;
+      background: rgba(255, 255, 255, 0.05);
+      border: 1px solid var(--border-subtle);
+      color: var(--text-secondary);
+      border-bottom-left-radius: 2px;
+    }
+    .bubble-friend.punchline {
+      border-color: rgba(255, 46, 76, 0.4);
+      color: #ff8e9e;
+      font-weight: 500;
+    }
+
+    /* 第三幕：Grok Bot 供养实录（时间线式档案） */
+    .grok-timeline {
+      position: relative;
+      padding-left: 2rem;
+      border-left: 1px solid rgba(255, 255, 255, 0.12);
+      display: flex;
+      flex-direction: column;
+      gap: 2rem;
+    }
+    .grok-step {
+      position: relative;
+      background: var(--bg-card);
+      border: 1px solid var(--border-subtle);
+      border-radius: 14px;
+      padding: 1.8rem 2rem;
+      transition: border-color 0.3s, transform 0.3s var(--ease-out-expo);
+    }
+    .grok-step:hover {
+      border-color: var(--border-hover);
+      transform: translateX(6px);
+    }
+    .grok-step::before {
+      content: '';
+      position: absolute;
+      left: -2.42rem;
+      top: 2rem;
+      width: 11px;
+      height: 11px;
+      border-radius: 50%;
+      background: var(--bg-void);
+      border: 2px solid var(--step-color, var(--accent-gold));
+      box-shadow: 0 0 12px var(--step-color, var(--accent-gold));
+    }
+    .grok-step-head {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      flex-wrap: wrap;
+      gap: 0.6rem;
+      margin-bottom: 0.9rem;
+    }
+    .grok-step-title {
+      font-family: var(--font-serif);
+      font-size: 1.2rem;
+      font-weight: 700;
+    }
+    .grok-stat {
+      font-family: var(--font-mono);
+      font-size: 0.8rem;
+    }
+
+    /* Grok 临终遗言引用块 */
+    .quote-monolith {
+      margin-top: 2.8rem;
+      padding: 2.6rem;
+      border-radius: 16px;
+      background: radial-gradient(circle at top right, rgba(217, 178, 95, 0.08), rgba(14, 15, 20, 0.95));
+      border: 1px solid rgba(217, 178, 95, 0.3);
+      position: relative;
+    }
+    .quote-monolith blockquote {
+      font-family: var(--font-serif);
+      font-size: clamp(1.2rem, 2.2vw, 1.65rem);
+      line-height: 1.65;
+      color: var(--text-primary);
+    }
+    .quote-author {
+      margin-top: 1.2rem;
+      font-family: var(--font-mono);
+      font-size: 0.8rem;
+      color: var(--accent-gold);
+      display: flex;
+      justify-content: space-between;
+      flex-wrap: wrap;
+      gap: 0.5rem;
+    }
+
+    /* X 红色警告模拟组件 */
+    .x-warning-box {
+      margin-top: 2rem;
+      border-radius: 14px;
+      background: rgba(255, 46, 76, 0.07);
+      border: 1px solid rgba(255, 46, 76, 0.45);
+      padding: 1.6rem 2rem;
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      flex-wrap: wrap;
+      gap: 1.2rem;
+    }
+    .x-warning-left {
+      display: flex;
+      gap: 1rem;
+      align-items: flex-start;
+      max-width: 680px;
+    }
+    .x-warn-icon {
+      flex-shrink: 0;
+      width: 26px;
+      height: 26px;
+      color: var(--accent-crimson);
+      margin-top: 2px;
+    }
+    .btn-ghost {
+      font-family: var(--font-mono);
+      font-size: 0.78rem;
+      padding: 0.6rem 1.2rem;
+      border-radius: 8px;
+      border: 1px solid rgba(255, 46, 76, 0.5);
+      background: transparent;
+      color: #ff8e9e;
+      cursor: pointer;
+      transition: all 0.25s;
+    }
+    .btn-ghost:hover {
+      background: var(--accent-crimson);
+      color: #fff;
+    }
+
+    /* 第四幕：油管与结语 */
+    .youtube-signal {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      flex-wrap: wrap;
+      gap: 1.5rem;
+      padding: 2rem 2.4rem;
+      border-radius: 16px;
+      background: repeating-linear-gradient(
+        -45deg,
+        rgba(255,255,255,0.015),
+        rgba(255,255,255,0.015) 10px,
+        rgba(0,0,0,0.2) 10px,
+        rgba(0,0,0,0.2) 20px
+      );
+      border: 1px solid var(--border-subtle);
+      margin-bottom: 3rem;
+    }
+
+    .epilogue-box {
+      text-align: center;
+      padding: 4rem 1.5rem 2rem;
+    }
+    .epilogue-title {
+      font-family: var(--font-serif);
+      font-size: clamp(1.8rem, 4vw, 3rem);
+      font-weight: 700;
+      margin-bottom: 1.4rem;
+    }
+    .epilogue-text {
+      color: var(--text-secondary);
+      max-width: 580px;
+      margin: 0 auto 2.5rem;
+      font-size: 1.05rem;
+    }
+
+    .btn-ritual {
+      position: relative;
+      padding: 1rem 2.4rem;
+      font-family: var(--font-mono);
+      font-size: 0.9rem;
+      letter-spacing: 0.08em;
+      color: #060608;
+      background: linear-gradient(135deg, #f3d78a, #d9b25f);
+      border: none;
+      border-radius: 999px;
+      cursor: pointer;
+      font-weight: 600;
+      box-shadow: 0 10px 30px -10px rgba(217, 178, 95, 0.5);
+      transition: transform 0.25s var(--ease-out-expo), box-shadow 0.25s;
+    }
+    .btn-ritual:hover {
+      transform: translateY(-2px) scale(1.03);
+      box-shadow: 0 16px 36px -8px rgba(217, 178, 95, 0.65);
+    }
+    .ritual-feedback {
+      margin-top: 1.2rem;
+      font-family: var(--font-mono);
+      font-size: 0.85rem;
+      color: var(--accent-emerald);
+      min-height: 1.4em;
+      opacity: 0;
+      transition: opacity 0.4s;
+    }
+    .ritual-feedback.show {
+      opacity: 1;
+    }
+
+    footer {
+      text-align: center;
+      padding: 3rem 5vw;
+      font-family: var(--font-mono);
+      font-size: 0.75rem;
+      color: var(--text-muted);
+      border-top: 1px solid var(--border-subtle);
+      position: relative;
+      z-index: 2;
+    }
+
+    @keyframes pulse {
+      0%, 100% { opacity: 1; transform: scale(1); }
+      50% { opacity: 0.4; transform: scale(0.8); }
+    }
+    @keyframes slideLine {
+      0% { left: -100%; }
+      100% { left: 100%; }
     }
   </style>
 </head>
 <body>
-  <h1>你好，这是我的第一个 GitHub Pages 页面！</h1>
-  <p>你可以在这里写任何内容、加图片、链接等。</p>
-  <p>修改后重新提交，页面就会更新。</p>
+
+  <div class="noise-overlay"></div>
+  <div class="scroll-progress" id="scrollProgress"></div>
+  <div class="cursor-glow" id="cursorGlow"></div>
+  <canvas id="bg-canvas"></canvas>
+
+  <nav>
+    <div class="nav-brand">
+      <span class="status-dot"></span>
+      <span>AUDIT // 2026</span>
+    </div>
+    <div class="nav-links">
+      <a href="#dashboard">01. 核心指标</a>
+      <a href="#accounts">02. 阵亡与逆向</a>
+      <a href="#capital">03. 资本实录</a>
+      <a href="#grok">04. Grok供养录</a>
+      <a href="#epilogue">05. 结案陈词</a>
+    </div>
+  </nav>
+
+  <main>
+    <!-- HERO -->
+    <section class="hero">
+      <div class="hero-meta">
+        <span class="badge badge-gold">ANNUAL POST-MORTEM</span>
+        <span class="badge badge-crimson">X STATUS: RESTRICTED</span>
+        <span>ARCHIVE: 2026.01 — 2026.12</span>
+      </div>
+      <h1 class="hero-title"><span class="year">2026</span>年总结<br>赛博尝新与蒸发实录</h1>
+      <p class="hero-subtitle">
+        这一年，<strong>紧追每一个热门 AI 工具，不放过任何一次尝新</strong>。<br>
+        游走于闲鱼、盈透、百万软件逆向与 X 平台风控边缘。<br>
+        这是一份关于账号陨落、100% 止损、几顿酒局与重塑赚钱能力的年度审计报告。
+      </p>
+      <div class="scroll-cue">
+        <span class="scroll-line"></span>
+        <span>SCROLL TO INSPECT LOGS</span>
+      </div>
+    </section>
+
+    <!-- 01. 核心指标 -->
+    <section id="dashboard">
+      <div class="section-header reveal">
+        <span class="section-tag">01 / EXECUTIVE SUMMARY</span>
+        <h2 class="section-title">年度生存仪表盘</h2>
+        <p class="section-desc">当极客的折腾精神遇上残酷的商业现实，所有账单都被折算成了经验值。</p>
+      </div>
+
+      <div class="metrics-grid">
+        <div class="metric-card reveal" style="--card-accent: var(--accent-crimson);">
+          <div class="metric-label">Accounts Fallen / 阵亡与受限</div>
+          <div class="metric-value" style="color: var(--accent-crimson);" data-count="11" data-suffix="+">0</div>
+          <div class="metric-note">GPT×6、Claude×3、eBay×1、油管废号及X警告</div>
+        </div>
+
+        <div class="metric-card reveal" style="--card-accent: var(--accent-crimson);">
+          <div class="metric-label">Gold ETF Residual / 群友牌ETF</div>
+          <div class="metric-value" style="color: var(--accent-crimson);" data-count="10" data-suffix="%">0</div>
+          <div class="metric-note">误信群友第一单，10余天回撤90%</div>
+        </div>
+
+        <div class="metric-card reveal" style="--card-accent: var(--accent-emerald);">
+          <div class="metric-label">Self-Trading CAGR / 自主炒股</div>
+          <div class="metric-value" style="color: var(--accent-emerald);" data-count="16" data-prefix="+" data-suffix="%">0</div>
+          <div class="metric-note">剔除ETF惨案外，自己操盘稳健收益</div>
+        </div>
+
+        <div class="metric-card reveal" style="--card-accent: var(--accent-gold);">
+          <div class="metric-label">Reverse Eng. / 破解价值</div>
+          <div class="metric-value" style="color: var(--accent-gold);" data-count="100" data-suffix="万+">0</div>
+          <div class="metric-note">技术含金量拉满，物理结算：几顿酒</div>
+        </div>
+      </div>
+    </section>
+
+    <!-- 02. 账号阵亡与逆向工程 -->
+    <section id="accounts">
+      <div class="section-header reveal">
+        <span class="section-tag">02 / GRAVEYARD &amp; ALCHEMY</span>
+        <h2 class="section-title">账号阵亡录与地下逆向传奇</h2>
+        <p class="section-desc">一面是风控铁拳下的草木皆兵，一面是硬核技术带来的纯血江湖义气。</p>
+      </div>
+
+      <div class="split-cards">
+        <!-- 美国大兵 GPT -->
+        <article class="card-glass col-6 reveal">
+          <div class="case-index">
+            <span>CASE // 01</span>
+            <span class="badge badge-crimson">停业 7 天</span>
+          </div>
+          <h3 class="card-title">美国大兵 GPT 的“短命”创业</h3>
+          <div class="card-body">
+            <p>年初在小黄鱼购入 6 个手搓账号入局，短暂收割了一波 <strong>500+</strong> 的利润，以为摸到了赛博印钞机的开关。</p>
+            <p>好景不长，仅仅一个月后，6 个账号全军覆没、无一幸免。随后迎来了经典的“被投诉、商品下架、店铺停业 7 天”全套大礼包。</p>
+          </div>
+          <div class="tombstone-row">
+            <span class="tomb-chip">GPT_SOLDIER_01</span>
+            <span class="tomb-chip">GPT_SOLDIER_02</span>
+            <span class="tomb-chip">GPT_SOLDIER_03</span>
+            <span class="tomb-chip">... ×6 均告陨落</span>
+          </div>
+        </article>
+
+        <!-- Claude 三连陨 -->
+        <article class="card-glass col-6 reveal">
+          <div class="case-index">
+            <span>CASE // 02</span>
+            <span class="badge badge-crimson">断绝慧根</span>
+          </div>
+          <h3 class="card-title">Claude 三连陨与“小舅子魔咒”</h3>
+          <div class="card-body">
+            <p>全年先后精心养成了 3 个 Claude 账户。自己用时风平浪静、稳如老狗；可偏偏心软借给了小舅子，三个账号便如同排着队一般，先后精准陨落。</p>
+            <p>更惨烈的是，从此之后，我的这台电脑彻底丧失了注册 CC 的资格——<strong>物理级拉黑，从此断了慧根。</strong></p>
+          </div>
+          <div class="tombstone-row">
+            <span class="tomb-chip">Claude #1 [RIP]</span>
+            <span class="tomb-chip">Claude #2 [RIP]</span>
+            <span class="tomb-chip">Claude #3 [RIP]</span>
+            <span class="badge badge-crimson">HWID / ENV BLOCKED</span>
+          </div>
+        </article>
+
+        <!-- 价值百万软件逆向 -->
+        <article class="card-glass col-12 reveal" style="border-color: rgba(16, 185, 129, 0.25);">
+          <div class="case-index">
+            <span>CASE // 03 — TECHNICAL FLEX</span>
+            <span class="badge badge-emerald">MISSION ACCOMPLISHED</span>
+          </div>
+          <h3 class="card-title">百万级商用软件逆向：技术无价，交情换酒</h3>
+          <div class="card-body">
+            <p>这一年技术含金量的高光时刻：动用 <strong>dsh-purge + rea</strong> 组合拳，将公司价值百万级别的商用软件成功逆向并彻底破解。</p>
+            <p>一发不可收拾之后，又陆续破解、仿制了多个软件与外挂工具。遗憾（或者说洒脱）的是，这些操作全部是义务帮朋友忙，没有变现成资本原始积累，最后实打实只赚回了几顿酒。</p>
+          </div>
+          <div class="code-snippet">
+            $ dsh-purge --target enterprise_suite_1M.bin | rea --bypass-license<br>
+            &gt; [SUCCESS] Protection neutralized. Commercial value: ¥1,000,000+<br>
+            &gt; [REWARD]  Actual revenue collected: 🍶 几顿好酒 (Friendship +100)
+          </div>
+        </article>
+      </div>
+    </section>
+
+    <!-- 03. 资本市场与海外查税幽默 -->
+    <section id="capital">
+      <div class="section-header reveal">
+        <span class="section-tag">03 / CAPITAL &amp; PARADOX</span>
+        <h2 class="section-title">盈透开户、黄金崩盘与 1000 美元的焦虑</h2>
+        <p class="section-desc">清空香港富途转战盈透，见证了什么是“群友的话反着听”，以及中产焦虑的荒诞上限。</p>
+      </div>
+
+      <div class="finance-grid">
+        <!-- SVG 收益对照图表 -->
+        <div class="chart-box reveal" id="financeChartBox">
+          <div>
+            <div class="case-index">
+              <span>IBKR // 账户净值两条平行宇宙</span>
+              <span class="badge badge-gold">资产迁移完成</span>
+            </div>
+            <h3 class="card-title">信任群友 vs 相信自己</h3>
+            <p class="card-body">香港富途清仓，成功开户盈透证券（IBKR）。第一笔重仓黄金 ETF 误信群友，10 多天后净值直接干到仅剩 10%。反观自己独立操盘的部分，全年跑出了 <strong>+16%</strong> 的稳健年化。</p>
+          </div>
+
+          <svg class="chart-svg" viewBox="0 0 460 160">
+            <!-- 网格基准线 -->
+            <line x1="0" y1="40" x2="460" y2="40" stroke="rgba(255,255,255,0.06)" stroke-dasharray="4 4"/>
+            <line x1="0" y1="90" x2="460" y2="90" stroke="rgba(255,255,255,0.12)"/>
+            <line x1="0" y1="140" x2="460" y2="140" stroke="rgba(255,255,255,0.06)" stroke-dasharray="4 4"/>
+
+            <!-- 自主操作 +16% 曲线 -->
+            <path class="chart-path" stroke="#10b981"
+                  d="M 10 90 C 90 88, 160 72, 230 76 C 310 80, 380 50, 445 38"/>
+            <text x="340" y="28" fill="#10b981" font-family="JetBrains Mono" font-size="11">自主操盘 +16%</text>
+
+            <!-- 黄金ETF 剩10% 曲线 -->
+            <path class="chart-path" stroke="#ff2e4c"
+                  d="M 10 90 C 60 92, 110 132, 180 144 C 280 146, 360 145, 445 145"/>
+            <text x="275" y="135" fill="#ff2e4c" font-family="JetBrains Mono" font-size="11">听信群友 黄金ETF 剩10%</text>
+          </svg>
+        </div>
+
+        <!-- 海外查税对话 -->
+        <div class="chat-card reveal">
+          <div>
+            <div class="case-index">
+              <span>TAX ANXIETY // 社交名场面</span>
+              <span class="badge">CRS 幻觉</span>
+            </div>
+            <h3 class="card-title">关于“海外查税”的沉重探讨</h3>
+          </div>
+
+          <div class="chat-bubble-wrap">
+            <div class="bubble bubble-me">
+              最近风声好紧，我好怕被海外查税啊……
+            </div>
+            <div class="bubble bubble-friend">
+              哦？那你现在美股账户里一共多少钱？
+            </div>
+            <div class="bubble bubble-me">
+              一千美元。
+            </div>
+            <div class="bubble bubble-friend punchline">
+              ……滚，以后出去别提认识我。
+            </div>
+          </div>
+
+          <div class="metric-note" style="font-family: var(--font-mono); font-size: 0.76rem;">
+            * 审计备注：以 $1,000 的体量操碎了 $10,000,000 的心。
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- 04. Grok Bot 供养实录 -->
+    <section id="grok">
+      <div class="section-header reveal">
+        <span class="section-tag">04 / THE GROK BOT CHRONICLE</span>
+        <h2 class="section-title">Grok Bot 供养实录：对菜鸡极度不友好</h2>
+        <p class="section-desc">花钱请来一位赛博大爷。一个月里，它用实战证明了什么叫“花钱买罪受，顺便把老家端了”。</p>
+      </div>
+
+      <div class="grok-timeline">
+        <!-- 1. 投资 -->
+        <div class="grok-step reveal" style="--step-color: var(--accent-crimson);">
+          <div class="grok-step-head">
+            <h3 class="grok-step-title">① 指导投资：精准百发百中（止损方向）</h3>
+            <span class="grok-stat" style="color: var(--accent-crimson);">月跌幅 -13% | 止损率 100%</span>
+          </div>
+          <p class="card-body">把真金白银交给 Grok Bot 指导。结果一个月内账户直接跌去 13%。共计下达 3 次买单，无一例外全部触发止损离场，堪称反向明灯。</p>
+        </div>
+
+        <!-- 2. Upwork -->
+        <div class="grok-step reveal" style="--step-color: var(--accent-crimson);">
+          <div class="grok-step-head">
+            <h3 class="grok-step-title">② Upwork 接单：40 美元打水漂</h3>
+            <span class="grok-stat" style="color: var(--accent-crimson);">投入 $40 | 50+单 | 0 回复</span>
+          </div>
+          <p class="card-body">企图用 Grok Bot 在 Upwork 上批量自动化投标变现。先后充值消耗了 40 美元购买 Connects，海投 50 多个单子，换来一次客户点开查看，以及整整零条回复。</p>
+        </div>
+
+        <!-- 3. X 运营 -->
+        <div class="grok-step reveal" style="--step-color: var(--accent-gold);">
+          <div class="grok-step-head">
+            <h3 class="grok-step-title">③ X 平台自动化发帖与互动</h3>
+            <span class="grok-stat" style="color: var(--accent-gold);">30 天成果：关注 +1 | 回复 +7</span>
+          </div>
+          <p class="card-body">让它日夜不停地在 X 上自动发帖、冲浪回复。忙碌整整一个月，粉丝数艰难地 +1，总计收获 7 条回复，赛博荒漠中连回声都显得奢侈。</p>
+        </div>
+
+        <!-- 4. 安全巡检 -->
+        <div class="grok-step reveal" style="--step-color: var(--accent-emerald);">
+          <div class="grok-step-head">
+            <h3 class="grok-step-title">④ 定时搜集服务器漏洞（唯一靠谱项）</h3>
+            <span class="grok-stat" style="color: var(--accent-emerald);">漏报率 0% | 业务合格</span>
+          </div>
+          <p class="card-body">在一堆翻车业务里唯一可圈可点的工作：用它定时抓取和汇总最新服务器安全漏洞，经过核查，确实没发现有错漏。干脏活累活是一把好手。</p>
+        </div>
+
+        <!-- 5. eBay Red Pocket 惨案 -->
+        <div class="grok-step reveal" style="--step-color: var(--accent-crimson);">
+          <div class="grok-step-head">
+            <h3 class="grok-step-title">⑤ eBay 买 Red Pocket 惨案：连环坑杀</h3>
+            <span class="grok-stat" style="color: var(--accent-crimson);">eBay 账号永久被封</span>
+          </div>
+          <div class="card-body">
+            <p>委托它在 eBay 购买 Red Pocket 电话卡，结果它<strong>自作主张选了 GSMT</strong>。问它为啥？它一本正经地回答：<em>“我以为你是台湾人。”</em></p>
+            <p>我解释自己常在两边跑、必须换 GSMA，于是它代发邮件申请更换，不出意外被客服拒绝。接着因手机不支持 eSIM，这尊大佛又指导我把自己的手机 <strong>Device IMEI</strong> 直接发了过去——瞬间触发平台最高风控！无奈申请退款，紧接着我的 eBay 账号当场被封。</p>
+          </div>
+        </div>
+      </div>
+
+      <!-- 临别赠言 -->
+      <div class="quote-monolith reveal">
+        <blockquote>
+          “你本钱太少，每样都浅尝而止。又不肯投入大量的时间，沉淀太少。”
+        </blockquote>
+        <div class="quote-author">
+          <span>—— Grok Bot 临走前的复盘（供养不起，无奈送走）</span>
+          <span>AUDIT NOTE: 这一个月来，就这些话它说对了。</span>
+        </div>
+      </div>
+
+      <!-- X 红色警告 -->
+      <div class="x-warning-box reveal">
+        <div class="x-warning-left">
+          <svg class="x-warn-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+            <path d="M10.29 3.86L1.82 18a2 2 0 0 0 1.71 3h16.94a2 2 0 0 0 1.71-3L13.71 3.86a2 2 0 0 0-3.42 0z"/>
+            <line x1="12" y1="9" x2="12" y2="13"/>
+            <line x1="12" y1="17" x2="12.01" y2="17"/>
+          </svg>
+          <div>
+            <div style="font-weight: 600; color: #ff8e9e; margin-bottom: 0.35rem;">
+              红色临时警告标签：您的账号可能存在不诚实行为（蓝标已回收）
+            </div>
+            <p style="font-size: 0.88rem; color: var(--text-secondary);">
+              退订 Grok Bot 后不止失去了蓝标，大概是因为清理了以前发的卖提示词帖子，X 直接挂上了红色临时限制警告，限制回复与发文。想当年注册这个账号时，它还叫 Twitter，马斯克也还不是老板。
+            </p>
+          </div>
+        </div>
+        <button class="btn-ghost" id="appealBtn">向马斯克申诉</button>
+      </div>
+    </section>
+
+    <!-- 05. 油管与年度结语 -->
+    <section id="epilogue">
+      <div class="section-header reveal">
+        <span class="section-tag">05 / EPILOGUE &amp; 2027</span>
+        <h2 class="section-title">未竟的出海梦与年度结案</h2>
+      </div>
+
+      <div class="youtube-signal reveal">
+        <div>
+          <div style="font-family: var(--font-mono); font-size: 0.78rem; color: var(--text-muted); margin-bottom: 0.4rem;">
+            YOUTUBE // ENGLISH CHANNEL
+          </div>
+          <h3 style="font-family: var(--font-serif); font-size: 1.35rem;">油管英文频道：起号失败，静默归档</h3>
+          <p style="color: var(--text-secondary); font-size: 0.92rem; margin-top: 0.4rem;">
+            怀揣着赚美金的理想开了一个英文频道，最终未能起号，正式宣告失败。
+          </p>
+        </div>
+        <span class="badge badge-crimson" style="font-size: 0.82rem; padding: 0.45rem 1rem;">SIGNAL LOST // 404</span>
+      </div>
+
+      <div class="epilogue-box reveal">
+        <h2 class="epilogue-title">追风口很酷，赚钱还需沉淀</h2>
+        <p class="epilogue-text">
+          2026 年，紧追每一个热门 AI 工具，从未放过任何尝鲜的机会。<br>
+          踩碎了无数地板，也看清了自身“浅尝辄止”的病灶。<br>
+          新的一年，技术继续狂飙，<strong>赚钱的能力有待大幅加强。</strong>
+        </p>
+        <button class="btn-ritual" id="ritualBtn">点击重铸 2027 赛博慧根</button>
+        <div class="ritual-feedback" id="ritualFeedback"></div>
+      </div>
+    </section>
+  </main>
+
+  <footer>
+    <p>COMPILED FOR GITHUB PAGES // 2026 ANNUAL REVIEW // NO GROK BOTS WERE KEPT IN THE MAKING OF THIS FOOTER.</p>
+  </footer>
+
+  <script>
+    // 1. 顶部滚动进度条
+    const scrollProgress = document.getElementById('scrollProgress');
+    window.addEventListener('scroll', () => {
+      const scrollTop = window.scrollY;
+      const docHeight = document.documentElement.scrollHeight - window.innerHeight;
+      const progress = docHeight > 0 ? (scrollTop / docHeight) * 100 : 0;
+      scrollProgress.style.width = progress + '%';
+    });
+
+    // 2. 自定义鼠标跟随光环
+    const cursorGlow = document.getElementById('cursorGlow');
+    if (window.matchMedia('(pointer: fine)').matches) {
+      document.addEventListener('mousemove', (e) => {
+        cursorGlow.style.left = e.clientX + 'px';
+        cursorGlow.style.top = e.clientY + 'px';
+      });
+      document.querySelectorAll('a, button, .metric-card, .card-glass, .grok-step').forEach(el => {
+        el.addEventListener('mouseenter', () => cursorGlow.classList.add('active'));
+        el.addEventListener('mouseleave', () => cursorGlow.classList.remove('active'));
+      });
+    }
+
+    // 3. 滚动渐现与数字递增动画
+    const observerOptions = { threshold: 0.16, rootMargin: '0px 0px -40px 0px' };
+    const observer = new IntersectionObserver((entries) => {
+      entries.forEach(entry => {
+        if (entry.isIntersecting) {
+          entry.target.classList.add('visible');
+
+          // 触发数字滚动
+          const countEl = entry.target.querySelector('[data-count]');
+          if (countEl && !countEl.dataset.animated) {
+            countEl.dataset.animated = 'true';
+            animateNumber(countEl);
+          }
+        }
+      });
+    }, observerOptions);
+
+    document.querySelectorAll('.reveal').forEach(el => observer.observe(el));
+
+    function animateNumber(el) {
+      const target = parseInt(el.dataset.count, 10);
+      const prefix = el.dataset.prefix || '';
+      const suffix = el.dataset.suffix || '';
+      const duration = 1400;
+      const startTime = performance.now();
+
+      function update(now) {
+        const elapsed = now - startTime;
+        const progress = Math.min(elapsed / duration, 1);
+        const eased = 1 - Math.pow(1 - progress, 4);
+        const current = Math.round(target * eased);
+        el.textContent = `${prefix}${current}${suffix}`;
+        if (progress < 1) requestAnimationFrame(update);
+      }
+      requestAnimationFrame(update);
+    }
+
+    // 4. Canvas 极简流动神经网络 & 金融波形背景
+    const canvas = document.getElementById('bg-canvas');
+    const ctx = canvas.getContext('2d');
+    let width, height, mouseX = 0.5, mouseY = 0.5;
+
+    function resize() {
+      width = canvas.width = window.innerWidth;
+      height = canvas.height = window.innerHeight;
+    }
+    window.addEventListener('resize', resize);
+    resize();
+
+    document.addEventListener('mousemove', (e) => {
+      mouseX = e.clientX / width;
+      mouseY = e.clientY / height;
+    });
+
+    let tick = 0;
+    function drawCanvas() {
+      ctx.clearRect(0, 0, width, height);
+      tick += 0.008;
+
+      const lines = 4;
+      for (let l = 0; l < lines; l++) {
+        ctx.beginPath();
+        const isCrimson = l === 1;
+        ctx.strokeStyle = isCrimson
+          ? 'rgba(255, 46, 76, 0.12)'
+          : `rgba(217, 178, 95, ${0.06 + l * 0.025})`;
+        ctx.lineWidth = 1.2;
+
+        for (let x = 0; x <= width; x += 18) {
+          const normX = x / width;
+          const wave1 = Math.sin(normX * 4.5 + tick + l * 1.3) * 45;
+          const wave2 = Math.cos(normX * 9 - tick * 1.4 + l) * 20;
+          const mousePull = Math.exp(-Math.pow(normX - mouseX, 2) * 12) * (mouseY - 0.5) * 90;
+          const y = height * (0.28 + l * 0.16) + wave1 + wave2 + mousePull;
+
+          if (x === 0) ctx.moveTo(x, y);
+          else ctx.lineTo(x, y);
+        }
+        ctx.stroke();
+      }
+      requestAnimationFrame(drawCanvas);
+    }
+    drawCanvas();
+
+    // 5. X 红色警告“申诉”彩蛋按钮
+    const appealBtn = document.getElementById('appealBtn');
+    const appealResponses = [
+      'Grok 客服回复：建议充个 Premium+ 再谈',
+      '系统提示：马斯克正在火星看火箭，已读不回',
+      '警告升级：检测到你怀念 Twitter，封禁 +1 秒'
+    ];
+    let appealIdx = 0;
+    appealBtn.addEventListener('click', () => {
+      appealBtn.textContent = appealResponses[appealIdx % appealResponses.length];
+      appealIdx++;
+    });
+
+    // 6. 2027 赛博慧根重铸按钮
+    const ritualBtn = document.getElementById('ritualBtn');
+    const ritualFeedback = document.getElementById('ritualFeedback');
+    const blessings = [
+      '>> [OK] 2027 慧根已重接：小舅子借号权限已自动屏蔽，交易胜率 +300%！',
+      '>> [OK] 沉淀模式已开启：少听群友喊单，把百万逆向技术转化为真金白银！',
+      '>> [OK] 祝福生效：明年美股从 $1,000 起飞，让朋友主动抱你大腿！'
+    ];
+    let blessCount = 0;
+    ritualBtn.addEventListener('click', () => {
+      ritualFeedback.textContent = blessings[blessCount % blessings.length];
+      ritualFeedback.classList.add('show');
+      blessCount++;
+    });
+  </script>
 </body>
 </html>
